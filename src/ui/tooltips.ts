@@ -145,6 +145,9 @@ export function installTooltips(doc: Document): void {
   };
 
   const enter = (event: Event) => {
+    // A finger has no hover: a tap would flash the bubble and hide it on pointerdown. Touch users
+    // rely on visible labels and aria-labels instead.
+    if (event instanceof PointerEvent && event.pointerType === "touch") return;
     const target = owner(event);
     if (target) show(target);
     else if (current) hide();
