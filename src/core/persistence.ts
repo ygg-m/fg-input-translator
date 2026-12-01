@@ -17,7 +17,7 @@ export interface StorageLike {
 
 export type Notice =
   | { code: "migrated"; report: MigrationReport }
-  | { code: "unreadable"; reason: FormatError["code"]; message: string; backedUp: boolean }
+  | { code: "unreadable"; reason: FormatError["code"]; message: string; backedUp: boolean; raw: string }
   | { code: "storage-unavailable" };
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
@@ -32,6 +32,14 @@ export function saveWorkspace(storage: StorageLike, workspace: Workspace): SaveR
   } catch (error) {
     return { ok: false, error: describe(error) };
   }
+}
+
+/** A save failure in words a person can act on; the technical detail stays at the end. */
+export function explainSaveFailure(error: string): string {
+  const full = /quota|storage is full/i.test(error);
+  return full
+    ? `Your browser's storage for this site is full (${error}). Export a backup, then delete tabs or definitions you no longer need.`
+    : `Could not save your changes (${error}). Export a backup so nothing is lost.`;
 }
 
 const migrationHappened = (report: MigrationReport) =>
@@ -64,7 +72,7 @@ export function loadWorkspace(
       return {
         workspace,
         notices: [
-          { code: "unreadable", reason: result.error.code, message: result.error.message, backedUp },
+          { code: "unreadable", reason: result.error.code, message: result.error.message, backedUp, raw: stored },
         ],
       };
     }

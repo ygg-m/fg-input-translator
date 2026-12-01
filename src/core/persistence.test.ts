@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BACKUP_KEY, STORAGE_KEY, loadWorkspace, saveWorkspace } from "./persistence";
+import { BACKUP_KEY, STORAGE_KEY, explainSaveFailure, loadWorkspace, saveWorkspace } from "./persistence";
 import type { StorageLike } from "./persistence";
 import { deserialize, serialize } from "./storage-format";
 import { emptyWorkspace } from "./workspace";
@@ -78,7 +78,7 @@ describe("loadWorkspace", () => {
 
       expect(workspace).toEqual(emptyWorkspace());
       expect(notices).toEqual([
-        { code: "unreadable", reason: code, message: expect.any(String), backedUp: true },
+        { code: "unreadable", reason: code, message: expect.any(String), backedUp: true, raw: stored },
       ]);
       expect(data.get(BACKUP_KEY)).toBe(stored);
       expect(data.get(STORAGE_KEY)).toBe(serialize(emptyWorkspace()));
@@ -90,6 +90,14 @@ describe("loadWorkspace", () => {
       workspace: emptyWorkspace(),
       notices: [{ code: "storage-unavailable" }],
     });
+  });
+});
+
+describe("explainSaveFailure", () => {
+  it("tells a full storage apart from other failures and always points at Export", () => {
+    expect(explainSaveFailure("QuotaExceededError: The quota has been exceeded")).toMatch(/storage .* is full/);
+    expect(explainSaveFailure("SecurityError: denied")).toContain("Export a backup");
+    expect(explainSaveFailure("SecurityError: denied")).not.toMatch(/is full/);
   });
 });
 
