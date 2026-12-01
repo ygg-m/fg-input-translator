@@ -85,6 +85,17 @@ describe("renderTabs", () => {
     element.remove();
   });
 
+  it("links the selected tab to a tab panel that holds its actions and rows", () => {
+    const { element } = renderTabs(document, model(), handlers());
+    const panel = element.querySelector('[role="tabpanel"]')!;
+    const selected = element.querySelector('[role="tab"][aria-selected="true"]')!;
+    expect(selected.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(selected.id);
+    expect(panel.querySelector(".rows")).not.toBeNull();
+    expect(panel.querySelector(".tab-actions")).not.toBeNull();
+    expect(element.querySelector('[role="tablist"]')!.contains(panel)).toBe(false);
+  });
+
   it("names each row's fields and buttons by row number so they can be told apart", () => {
     const { element } = renderTabs(document, model(), handlers());
     const labels = (selector: string) => [...element.querySelectorAll(selector)].map((e) => e.getAttribute("aria-label"));

@@ -93,6 +93,13 @@ const action = (root: ParentNode, name: string) => root.querySelector<HTMLButton
 const message = (dialog: HTMLElement) => dialog.querySelector(".games-message")!.textContent;
 
 describe("createGamesDialog", () => {
+  it("is named by its heading", () => {
+    const { dialog } = setup();
+    document.body.append(dialog);
+    expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toBe("Your games");
+    dialog.remove();
+  });
+
   it("lists each custom game with its name and what it is based on", () => {
     const { dialog } = setup();
 

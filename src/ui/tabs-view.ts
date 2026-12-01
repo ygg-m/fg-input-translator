@@ -83,6 +83,8 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     const selected = tab.id === model.activeTab;
     item.setAttribute("aria-selected", String(selected));
     item.tabIndex = selected ? 0 : -1;
+    item.id = `tab-button-${tab.id}`;
+    if (selected) item.setAttribute("aria-controls", "tab-panel");
     item.dataset.tabId = tab.id;
     item.textContent = tab.name;
     item.title = `Open the tab "${tab.name}" and its rows`;
@@ -95,6 +97,14 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
   add.addEventListener("click", () => handlers.onAddTab());
   list.append(add);
   element.append(list);
+
+  // What the selected tab holds: its actions, rows and footer.
+  const panel = doc.createElement("div");
+  panel.className = "tab-panel";
+  panel.id = "tab-panel";
+  panel.setAttribute("role", "tabpanel");
+  if (model.tabs.some((t) => t.id === model.activeTab)) panel.setAttribute("aria-labelledby", `tab-button-${model.activeTab}`);
+  element.append(panel);
 
   // Renaming happens in place: Enter or blur commits a changed name, Escape puts the tab back.
   const startRename = (tabId: string) => {
@@ -150,7 +160,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     share.addEventListener("click", () => handlers.onShareTab());
 
     actions.append(rename, left, right, share, remove);
-    element.append(actions);
+    panel.append(actions);
   }
 
   const outputs: HTMLElement[] = [];
@@ -209,7 +219,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     item.append(label, notation, output, controls);
     rowList.append(item);
   });
-  element.append(rowList);
+  panel.append(rowList);
 
   const footer = doc.createElement("div");
   footer.className = "workspace-actions";
@@ -223,7 +233,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
       .then((ok) => ok && handlers.onClearTab());
   });
   footer.append(addRow, clear);
-  element.append(footer);
+  panel.append(footer);
 
   const focusRow = (rowIndex: number) => {
     element.querySelectorAll<HTMLTextAreaElement>('[name="notation"]')[rowIndex]?.focus();

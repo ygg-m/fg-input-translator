@@ -36,6 +36,13 @@ const importButton = (dialog: HTMLElement) => dialog.querySelector<HTMLButtonEle
 const result = (dialog: HTMLElement) => dialog.querySelector<HTMLElement>(".import-result")!;
 
 describe("createImportDialog", () => {
+  it("is named by its heading", () => {
+    const { dialog } = setup(() => ({ ok: false, message: "x" }) as ImportCheck);
+    document.body.append(dialog);
+    expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toBe("Import");
+    dialog.remove();
+  });
+
   it("starts empty with Import disabled, and does not complain about empty text", () => {
     const { dialog, handlers } = setup(() => ({ ok: false, message: "never shown" }));
 
