@@ -54,25 +54,57 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
 
   const list = doc.createElement("div");
   list.className = "tabs";
-  list.setAttribute("role", "tablist");
+  // Only the tabs belong in the tablist; "+ New tab" is an ordinary button beside it.
+  const tabList = doc.createElement("div");
+  tabList.className = "tablist";
+  tabList.setAttribute("role", "tablist");
+  tabList.setAttribute("aria-label", "Tabs");
+  // Roving tabindex: Tab reaches the selected tab once, the arrow keys move between tabs.
+  tabList.addEventListener("keydown", (event) => {
+    const tabs = [...tabList.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const at = tabs.indexOf(event.target as HTMLElement);
+    if (at < 0) return;
+    const to =
+      event.key === "ArrowRight" ? (at + 1) % tabs.length
+      : event.key === "ArrowLeft" ? (at - 1 + tabs.length) % tabs.length
+      : event.key === "Home" ? 0
+      : event.key === "End" ? tabs.length - 1
+      : -1;
+    if (to < 0) return;
+    event.preventDefault();
+    tabs[to]!.focus();
+  });
 
   for (const tab of model.tabs) {
     const item = doc.createElement("button");
     item.type = "button";
     item.className = "tab";
     item.setAttribute("role", "tab");
-    item.setAttribute("aria-selected", String(tab.id === model.activeTab));
+    const selected = tab.id === model.activeTab;
+    item.setAttribute("aria-selected", String(selected));
+    item.tabIndex = selected ? 0 : -1;
+    item.id = `tab-button-${tab.id}`;
+    if (selected) item.setAttribute("aria-controls", "tab-panel");
     item.dataset.tabId = tab.id;
     item.textContent = tab.name;
     item.title = `Open the tab "${tab.name}" and its rows`;
     item.addEventListener("click", () => handlers.onSelectTab(tab.id));
-    list.append(item);
+    tabList.append(item);
   }
+  list.append(tabList);
 
   const add = button(doc, "add-tab", "+ New tab");
   add.addEventListener("click", () => handlers.onAddTab());
   list.append(add);
   element.append(list);
+
+  // What the selected tab holds: its actions, rows and footer.
+  const panel = doc.createElement("div");
+  panel.className = "tab-panel";
+  panel.id = "tab-panel";
+  panel.setAttribute("role", "tabpanel");
+  if (model.tabs.some((t) => t.id === model.activeTab)) panel.setAttribute("aria-labelledby", `tab-button-${model.activeTab}`);
+  element.append(panel);
 
   // Renaming happens in place: Enter or blur commits a changed name, Escape puts the tab back.
   const startRename = (tabId: string) => {
@@ -128,7 +160,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     share.addEventListener("click", () => handlers.onShareTab());
 
     actions.append(rename, left, right, share, remove);
-    element.append(actions);
+    panel.append(actions);
   }
 
   const outputs: HTMLElement[] = [];
@@ -141,12 +173,14 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
 
     const label = doc.createElement("input");
     label.name = "label";
+    label.setAttribute("aria-label", `Label for row ${rowIndex + 1}`);
     label.placeholder = "Label (optional)";
     label.value = row.label ?? "";
     label.addEventListener("input", () => handlers.onLabelInput(rowIndex, label.value));
 
     const notation = doc.createElement("textarea");
     notation.name = "notation";
+    notation.setAttribute("aria-label", `Notation for row ${rowIndex + 1}`);
     notation.rows = 2;
     notation.spellcheck = false;
     notation.value = row.notation;
@@ -176,12 +210,16 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     copyImage.addEventListener("click", () => handlers.onCopyImage(rowIndex));
     const downloadImage = button(doc, "download-image", "Download PNG");
     downloadImage.addEventListener("click", () => handlers.onDownloadImage(rowIndex));
+    // Every row repeats the same buttons, so each needs the row number to be told apart by ear.
+    for (const control of [up, down, duplicate, shareRow, copyImage, downloadImage, remove]) {
+      control.setAttribute("aria-label", `${control.textContent} (row ${rowIndex + 1})`);
+    }
     controls.append(up, down, duplicate, shareRow, copyImage, downloadImage, remove);
 
     item.append(label, notation, output, controls);
     rowList.append(item);
   });
-  element.append(rowList);
+  panel.append(rowList);
 
   const footer = doc.createElement("div");
   footer.className = "workspace-actions";
@@ -195,7 +233,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
       .then((ok) => ok && handlers.onClearTab());
   });
   footer.append(addRow, clear);
-  element.append(footer);
+  panel.append(footer);
 
   const focusRow = (rowIndex: number) => {
     element.querySelectorAll<HTMLTextAreaElement>('[name="notation"]')[rowIndex]?.focus();

@@ -2,7 +2,7 @@
   color-scheme: dark;
   --bg: #171717;
   --surface: #262626;
-  --border: #525252;
+  --border: #737373; /* 3:1 or better against the page and the surface, as form-control edges need */
   --accent: #22d3ee;
   --text: #e5e5e5;
   --muted: #a3a3a3;
@@ -276,6 +276,17 @@ h2 {
   flex-wrap: wrap;
   gap: 0.25rem;
   border-bottom: 1px solid var(--border);
+}
+
+.tab-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
 .tab,
@@ -680,6 +691,10 @@ dialog {
     flex-wrap: nowrap;
   }
 
+  .tablist {
+    flex-wrap: nowrap;
+  }
+
   .tab {
     flex: none;
   }
@@ -957,6 +972,6 @@ a[data-tip-active]:not(.site-links a, .site-buttons a, .logo) {
 }
 
 .confirm-actions button.danger {
-  border-color: #c0392b;
-  color: #e74c3c;
+  border-color: #f87171;
+  color: #f87171;
 }

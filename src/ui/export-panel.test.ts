@@ -64,6 +64,13 @@ describe("createExportDialog", () => {
     expect(text(dialog).value).toBe("tabs=street-fighter/tab-1;defs=custom.sf.lp");
   });
 
+  it("is named by its heading", () => {
+    const dialog = createExportDialog(document, model(), handlers());
+    document.body.append(dialog);
+    expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toBe("Export");
+    dialog.remove();
+  });
+
   it("rebuilds the text whenever a checkbox changes", () => {
     const h = handlers();
     const dialog = createExportDialog(document, model(), h);

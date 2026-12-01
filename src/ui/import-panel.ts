@@ -34,7 +34,10 @@ function button(doc: Document, action: string, text: string) {
 export function createImportDialog(doc: Document, handlers: ImportHandlers): HTMLDialogElement {
   const dialog = doc.createElement("dialog");
   dialog.className = "import-dialog";
-  dialog.append(textElement(doc, "h2", "", "Import"));
+  const heading = textElement(doc, "h2", "", "Import");
+  heading.id = "import-title";
+  dialog.setAttribute("aria-labelledby", heading.id);
+  dialog.append(heading);
 
   const text = doc.createElement("textarea");
   text.name = "text";
