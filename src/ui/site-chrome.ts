@@ -1,4 +1,5 @@
-import type { ReferenceSection } from "../core/reference";
+import { icons, withIcon } from "./icons";
+import { externalTip } from "./tooltips";
 
 export interface SiteLink {
   label: string;
@@ -6,6 +7,8 @@ export interface SiteLink {
   /** Inline SVG markup from a bundled asset (it uses currentColor, so the page can tint it). */
   icon: string;
   group: "community" | "support";
+  /** What you will find at the link, shown on hover. */
+  description?: string;
 }
 
 export interface HeaderModel {
@@ -16,10 +19,13 @@ export interface HeaderModel {
   links: SiteLink[];
 }
 
-export interface HeaderHandlers {
-  onAbout: () => void;
-  onReference: () => void;
+export interface HeaderPages {
+  home: string;
+  about: string;
+  reference: string;
 }
+
+export type PageId = keyof HeaderPages;
 
 /** A run of text, or text that is a link. */
 export type TextPart = string | { text: string; href: string };
@@ -39,8 +45,9 @@ function textElement(doc: Document, tag: string, className: string, text: string
   return element;
 }
 
-function link(doc: Document, href: string, text: string) {
+function link(doc: Document, href: string, text: string, tip?: string) {
   const anchor = doc.createElement("a");
+  anchor.title = tip ?? externalTip(href);
   anchor.href = href;
   anchor.rel = "noopener noreferrer";
   anchor.textContent = text;
@@ -54,15 +61,7 @@ function inlineSvg(doc: Document, markup: string): Element | null {
   return template.content.firstElementChild;
 }
 
-function button(doc: Document, action: string, text: string) {
-  const element = doc.createElement("button");
-  element.type = "button";
-  element.dataset.action = action;
-  element.textContent = text;
-  return element;
-}
-
-export function renderHeader(doc: Document, model: HeaderModel, handlers: HeaderHandlers): HTMLElement {
+export function renderHeader(doc: Document, model: HeaderModel, pages: HeaderPages, current?: PageId): HTMLElement {
   const header = doc.createElement("header");
   header.className = "site-header";
 
@@ -71,7 +70,7 @@ export function renderHeader(doc: Document, model: HeaderModel, handlers: Header
   for (const group of ["community", "support"] as const) {
     for (const item of model.links.filter((l) => l.group === group)) {
       if (!isHttps(item.url)) continue;
-      const anchor = link(doc, item.url, "");
+      const anchor = link(doc, item.url, "", item.description ?? `${item.label}: ${externalTip(item.url)}`);
       anchor.setAttribute("aria-label", item.label);
       const svg = inlineSvg(doc, item.icon);
       if (svg) anchor.append(svg);
@@ -79,8 +78,10 @@ export function renderHeader(doc: Document, model: HeaderModel, handlers: Header
     }
   }
 
-  const logo = doc.createElement("div");
+  const logo = link(doc, pages.home, "", "Back to the translator, the home page of Fight Game Input Translator");
   logo.className = "logo";
+  logo.removeAttribute("rel");
+  logo.setAttribute("aria-label", "Fight Game Input Translator — home");
   const logoSvg = inlineSvg(doc, model.logo);
   if (logoSvg) logo.append(logoSvg);
   logo.append(textElement(doc, "span", "version", `alpha v${model.version}`));
@@ -88,18 +89,27 @@ export function renderHeader(doc: Document, model: HeaderModel, handlers: Header
   const tagline = doc.createElement("p");
   tagline.className = "tagline";
   tagline.append(doc.createTextNode("Translate "));
-  tagline.append(link(doc, model.glossaryUrl, "numpad notations"));
+  tagline.append(link(doc, model.glossaryUrl, "numpad notations", "Open the Infil fighting game glossary entry that explains numpad notation, in a new tab"));
   tagline.append(doc.createTextNode(" into visual inputs!"));
 
-  const about = button(doc, "about", "About");
-  about.addEventListener("click", () => handlers.onAbout());
-  const reference = button(doc, "reference", "All Inputs");
-  reference.addEventListener("click", () => handlers.onReference());
-  const buttons = doc.createElement("div");
+  const buttons = doc.createElement("nav");
   buttons.className = "site-buttons";
-  buttons.append(about, reference);
+  buttons.setAttribute("aria-label", "Pages");
+  const entries: { id: PageId; text: string; icon: string; tip: string }[] = [
+    { id: "home", text: "Translator", icon: icons.home, tip: "Go to the translator: type numpad notations and see them drawn as input pictures" },
+    { id: "reference", text: "All Inputs", icon: icons.inputs, tip: "Browse every input, move and mechanic the games support, with their aliases" },
+    { id: "about", text: "About", icon: icons.about, tip: "Read the guide to writing notations, with examples you can edit, and about the project" },
+  ];
+  for (const entry of entries) {
+    const anchor = link(doc, pages[entry.id], entry.text, entry.tip);
+    anchor.removeAttribute("rel");
+    anchor.dataset.action = entry.id === "home" ? "home" : entry.id;
+    if (entry.id === current) anchor.setAttribute("aria-current", "page");
+    withIcon(anchor, entry.icon);
+    buttons.append(anchor);
+  }
 
-  header.append(links, logo, textElement(doc, "h1", "", "Fight Game Input Translator"), tagline, buttons);
+  header.append(logo, textElement(doc, "h1", "", "Fight Game Input Translator"), tagline, buttons, links);
   return header;
 }
 
@@ -107,54 +117,24 @@ export function renderFooter(doc: Document, credit: { author: string; url: strin
   const footer = doc.createElement("footer");
   footer.className = "site-footer";
   footer.append(doc.createTextNode("Made by "));
-  footer.append(link(doc, credit.url, credit.author));
+  footer.append(link(doc, credit.url, credit.author, `Visit ${credit.author}'s links page to find their other projects and socials`));
   return footer;
 }
 
-function dialogWithClose(doc: Document, className: string, title: string, onClose: () => void) {
-  const dialog = doc.createElement("dialog");
-  dialog.className = className;
-  dialog.append(textElement(doc, "h2", "", title));
-  const close = button(doc, "close", "Close");
-  close.addEventListener("click", () => onClose());
-  return { dialog, close };
-}
-
-export function createAboutDialog(
-  doc: Document,
-  content: { title: string; paragraphs: TextPart[][] },
-  onClose: () => void,
-): HTMLDialogElement {
-  const { dialog, close } = dialogWithClose(doc, "about-dialog", content.title, onClose);
+/** The About page body: a title and paragraphs that may contain links. */
+export function renderAbout(doc: Document, content: { title: string; paragraphs: TextPart[][] }): HTMLElement {
+  const article = doc.createElement("article");
+  article.className = "page-content about-page";
+  article.append(textElement(doc, "h2", "", content.title));
 
   for (const parts of content.paragraphs) {
     const paragraph = doc.createElement("p");
     for (const part of parts) {
       if (typeof part === "string") paragraph.append(doc.createTextNode(part));
-      else if (isHttps(part.href)) paragraph.append(link(doc, part.href, part.text));
+      else if (isHttps(part.href)) paragraph.append(link(doc, part.href, part.text, externalTip(part.href)));
       else paragraph.append(doc.createTextNode(part.text));
     }
-    dialog.append(paragraph);
+    article.append(paragraph);
   }
-  dialog.append(close);
-  return dialog;
-}
-
-export function createReferenceDialog(
-  doc: Document,
-  sections: ReferenceSection[],
-  onClose: () => void,
-): HTMLDialogElement {
-  const { dialog, close } = dialogWithClose(doc, "reference-dialog", "All Inputs", onClose);
-
-  for (const section of sections) {
-    dialog.append(textElement(doc, "h3", "", section.title));
-    const list = doc.createElement("ul");
-    for (const entry of section.entries) {
-      list.append(textElement(doc, "li", "", `${entry.aliases.join(" or ")} → ${entry.name}`));
-    }
-    dialog.append(list);
-  }
-  dialog.append(close);
-  return dialog;
+  return article;
 }

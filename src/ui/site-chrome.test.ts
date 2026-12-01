@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { createAboutDialog, createReferenceDialog, renderFooter, renderHeader } from "./site-chrome";
+import { renderAbout, renderFooter, renderHeader } from "./site-chrome";
 import type { HeaderModel } from "./site-chrome";
 
 const icon = '<svg viewBox="0 0 1 1"><path fill="currentColor" d="M0 0h1v1H0z"/></svg>';
@@ -17,13 +17,11 @@ const header = (overrides: Partial<HeaderModel> = {}): HeaderModel => ({
   ...overrides,
 });
 
-const handlers = () => ({ onAbout: vi.fn(), onReference: vi.fn() });
-const click = (root: ParentNode, action: string) =>
-  root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!.click();
+const pages = () => ({ home: "./index.html", about: "./about.html", reference: "./inputs.html" });
 
 describe("renderHeader", () => {
   it("shows the title, version, tagline with the glossary link, and the logo", () => {
-    const el = renderHeader(document, header(), handlers());
+    const el = renderHeader(document, header(), pages());
 
     expect(el.querySelector("h1")!.textContent).toBe("Fight Game Input Translator");
     expect(el.querySelector(".version")!.textContent).toBe("alpha v0.7.0");
@@ -35,7 +33,7 @@ describe("renderHeader", () => {
   });
 
   it("links to the community and support pages with an accessible name and an inline icon", () => {
-    const el = renderHeader(document, header(), handlers());
+    const el = renderHeader(document, header(), pages());
 
     const links = [...el.querySelectorAll<HTMLAnchorElement>(".site-links a")];
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["GitHub", "Discord", "Ko-fi"]);
@@ -54,21 +52,32 @@ describe("renderHeader", () => {
     const el = renderHeader(
       document,
       header({ links: [{ label: "Bad", url: "javascript:alert(1)", icon, group: "community" }] }),
-      handlers(),
+      pages(),
     );
 
     expect(el.querySelectorAll(".site-links a")).toHaveLength(0);
   });
 
-  it("opens the About and All Inputs dialogs through its buttons", () => {
-    const h = handlers();
-    const el = renderHeader(document, header(), h);
+  it("links to the home, About and All Inputs pages", () => {
+    const el = renderHeader(document, header(), pages());
 
-    click(el, "about");
-    click(el, "reference");
+    const href = (selector: string) => el.querySelector<HTMLAnchorElement>(selector)!.getAttribute("href");
+    expect(href(".logo")).toBe("./index.html");
+    expect(href('[data-action="home"]')).toBe("./index.html");
+    expect(href('[data-action="about"]')).toBe("./about.html");
+    expect(href('[data-action="reference"]')).toBe("./inputs.html");
+  });
+});
 
-    expect(h.onAbout).toHaveBeenCalledTimes(1);
-    expect(h.onReference).toHaveBeenCalledTimes(1);
+describe("renderHeader navigation", () => {
+  it("gives every page button an icon and marks the current page", () => {
+    const el = renderHeader(document, header(), pages(), "reference");
+
+    const buttons = [...el.querySelectorAll<HTMLAnchorElement>(".site-buttons a")];
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) expect(button.querySelector("svg.icon")).not.toBeNull();
+    expect(el.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(el.querySelector('[aria-current="page"]')!.getAttribute("data-action")).toBe("reference");
   });
 });
 
@@ -84,66 +93,33 @@ describe("renderFooter", () => {
   });
 });
 
-describe("createAboutDialog", () => {
-  it("shows the paragraphs with their links, and closes", () => {
-    const onClose = vi.fn();
-    const dialog = createAboutDialog(
-      document,
-      {
-        title: "What is this?",
-        paragraphs: [
-          ["Plain text."],
-          ["Read the ", { text: "glossary", href: "https://glossary.infil.net/" }, " for more."],
-        ],
-      },
-      onClose,
-    );
+describe("renderAbout", () => {
+  it("shows the title and paragraphs with their links", () => {
+    const el = renderAbout(document, {
+      title: "What is this?",
+      paragraphs: [
+        ["Plain text."],
+        ["Read the ", { text: "glossary", href: "https://glossary.infil.net/" }, " for more."],
+      ],
+    });
 
-    expect(dialog.tagName).toBe("DIALOG");
-    expect(dialog.querySelector("h2")!.textContent).toBe("What is this?");
-    const paragraphs = [...dialog.querySelectorAll("p")];
+    expect(el.querySelector("h2")!.textContent).toBe("What is this?");
+    const paragraphs = [...el.querySelectorAll("p")];
     expect(paragraphs.map((p) => p.textContent)).toEqual(["Plain text.", "Read the glossary for more."]);
     const link = paragraphs[1]!.querySelector<HTMLAnchorElement>("a")!;
     expect(link.href).toBe("https://glossary.infil.net/");
     expect(link.rel).toBe("noopener noreferrer");
-
-    click(dialog, "close");
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("keeps hostile text inert and shows an unsafe link as plain text", () => {
     const hostile = '<img src=x onerror="alert(1)">';
-    const dialog = createAboutDialog(
-      document,
-      { title: hostile, paragraphs: [[hostile, { text: "click", href: "javascript:alert(1)" }]] },
-      vi.fn(),
-    );
+    const el = renderAbout(document, {
+      title: hostile,
+      paragraphs: [[hostile, { text: "click", href: "javascript:alert(1)" }]],
+    });
 
-    expect(dialog.querySelector("img")).toBeNull();
-    expect(dialog.querySelector("a")).toBeNull();
-    expect(dialog.querySelector("p")!.textContent).toBe(hostile + "click");
-  });
-});
-
-describe("createReferenceDialog", () => {
-  it("lists each section's inputs as 'aliases → name', as inert text", () => {
-    const hostile = '<img src=x onerror="alert(1)">';
-    const onClose = vi.fn();
-    const dialog = createReferenceDialog(
-      document,
-      [
-        { title: "Shared by every game", entries: [{ aliases: ["6", "f"], name: "Forward" }] },
-        { title: "Game One", entries: [{ aliases: ["P"], name: hostile }] },
-      ],
-      onClose,
-    );
-
-    expect([...dialog.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Shared by every game", "Game One"]);
-    const items = [...dialog.querySelectorAll("li")].map((li) => li.textContent);
-    expect(items).toEqual(["6 or f → Forward", `P → ${hostile}`]);
-    expect(dialog.querySelector("img")).toBeNull();
-
-    click(dialog, "close");
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(el.querySelector("img")).toBeNull();
+    expect(el.querySelector("a")).toBeNull();
+    expect(el.querySelector("p")!.textContent).toBe(hostile + "click");
   });
 });

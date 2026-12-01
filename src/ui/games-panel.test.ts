@@ -73,12 +73,14 @@ const model = (overrides: Partial<GamesModel> = {}): GamesModel => ({
   ...overrides,
 });
 
+const flush = () => new Promise((resolve) => setTimeout(resolve));
+
 const handlers = (confirm = true): GamesHandlers => ({
   onCreate: vi.fn(() => undefined),
   onRename: vi.fn(() => undefined),
   onSetParent: vi.fn(() => undefined),
   onDelete: vi.fn(() => undefined),
-  confirm: vi.fn(() => confirm),
+  confirm: vi.fn(async () => confirm),
   onClose: vi.fn(),
 });
 
@@ -154,14 +156,16 @@ describe("createGamesDialog", () => {
     expect(h.onSetParent).toHaveBeenLastCalledWith("custom-a", undefined);
   });
 
-  it("asks before deleting and only deletes when confirmed", () => {
+  it("asks before deleting and only deletes when confirmed", async () => {
     const refused = setup(model(), handlers(false));
     action(rowOf(refused.dialog, "custom-a"), "delete").click();
+    await flush();
     expect(refused.h.confirm).toHaveBeenCalledWith(expect.stringContaining("Ryu training"));
     expect(refused.h.onDelete).not.toHaveBeenCalled();
 
     const accepted = setup();
     action(rowOf(accepted.dialog, "custom-a"), "delete").click();
+    await flush();
     expect(accepted.h.onDelete).toHaveBeenCalledWith("custom-a");
   });
 

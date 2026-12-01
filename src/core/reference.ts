@@ -1,9 +1,16 @@
 import type { GameRegistry } from "./games";
-import type { TokenDefinition } from "./types";
+import type { Display, MoreLink, TokenDefinition } from "./types";
 
 export interface ReferenceEntry {
   aliases: string[];
   name: string;
+  /** Free-form category of the definition, used to split a section into parts. */
+  type?: string;
+  description?: string;
+  display?: Display;
+  more?: MoreLink;
+  /** True for groups, which are written around or between other inputs. */
+  group?: boolean;
 }
 
 export interface ReferenceSection {
@@ -22,7 +29,15 @@ function aliasesOf(definition: TokenDefinition): string[] {
 
 const entriesOf = (definitions: TokenDefinition[]): ReferenceEntry[] =>
   definitions
-    .map((definition) => ({ aliases: aliasesOf(definition), name: definition.name }))
+    .map((definition) => ({
+      aliases: aliasesOf(definition),
+      name: definition.name,
+      ...(definition.type ? { type: definition.type } : {}),
+      ...(definition.description ? { description: definition.description } : {}),
+      ...(definition.display ? { display: definition.display } : {}),
+      ...(definition.more ? { more: definition.more } : {}),
+      ...(definition.group ? { group: true } : {}),
+    }))
     .filter((entry) => entry.aliases.length > 0);
 
 /** What the "All Inputs" dialog shows, built from the data so it can never go stale. */

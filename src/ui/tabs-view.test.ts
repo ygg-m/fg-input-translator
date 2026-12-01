@@ -18,6 +18,8 @@ const model = (overrides: Partial<TabsModel> = {}): TabsModel => ({
   ...overrides,
 });
 
+const flush = () => new Promise((resolve) => setTimeout(resolve));
+
 const handlers = (confirm = true): TabsHandlers => ({
   onSelectTab: vi.fn(),
   onAddTab: vi.fn(),
@@ -35,7 +37,7 @@ const handlers = (confirm = true): TabsHandlers => ({
   onShareTab: vi.fn(),
   onCopyImage: vi.fn(),
   onDownloadImage: vi.fn(),
-  confirm: vi.fn(() => confirm),
+  confirm: vi.fn(async () => confirm),
 });
 
 const action = (root: ParentNode, name: string, index = 0) =>
@@ -99,15 +101,17 @@ describe("renderTabs", () => {
       expect(action(last, "move-tab-right").disabled).toBe(true);
     });
 
-    it("asks before deleting the active tab and only deletes when confirmed", () => {
+    it("asks before deleting the active tab and only deletes when confirmed", async () => {
       const no = handlers(false);
       action(renderTabs(document, model(), no).element, "delete-tab").click();
+      await flush();
       expect(no.confirm).toHaveBeenCalledWith(expect.stringContaining("Ken"));
       expect(no.confirm).toHaveBeenCalledWith(expect.stringContaining("3 rows"));
       expect(no.onDeleteTab).not.toHaveBeenCalled();
 
       const yes = handlers(true);
       action(renderTabs(document, model(), yes).element, "delete-tab").click();
+      await flush();
       expect(yes.onDeleteTab).toHaveBeenCalledWith("tab-2");
     });
   });
@@ -184,11 +188,12 @@ describe("renderTabs", () => {
       expect(h.onAddRow).toHaveBeenCalledTimes(1);
     });
 
-    it("asks before deleting a row or clearing the tab", () => {
+    it("asks before deleting a row or clearing the tab", async () => {
       const no = handlers(false);
       const refused = renderTabs(document, model(), no).element;
       action(refused, "delete-row", 1).click();
       action(refused, "clear-tab").click();
+      await flush();
       expect(no.confirm).toHaveBeenCalledTimes(2);
       expect(no.confirm).toHaveBeenLastCalledWith(expect.stringContaining("Ken"));
       expect(no.onDeleteRow).not.toHaveBeenCalled();
@@ -198,6 +203,7 @@ describe("renderTabs", () => {
       const accepted = renderTabs(document, model(), yes).element;
       action(accepted, "delete-row", 1).click();
       action(accepted, "clear-tab").click();
+      await flush();
       expect(yes.onDeleteRow).toHaveBeenCalledWith(1);
       expect(yes.onClearTab).toHaveBeenCalledTimes(1);
     });

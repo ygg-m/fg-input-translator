@@ -68,6 +68,7 @@ function attachTooltip(owner: HTMLElement, node: ViewNode, doc: Document) {
     link.rel = "noopener noreferrer";
     link.target = "_blank";
     link.textContent = node.more.name;
+    link.title = `Read more about ${node.name}: ${node.more.name} (opens in a new tab)`;
     tooltip.append(link);
   }
   owner.tabIndex = 0;

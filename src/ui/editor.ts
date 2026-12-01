@@ -1,5 +1,6 @@
 import type { Display, MoreLink } from "../core/types";
 import type { TokenChanges } from "../core/row";
+import { tipFor, withTip } from "./tooltips";
 
 export interface EditorInit {
   /** The Token's text in the Notation; the default alias when saving as a definition. */
@@ -108,6 +109,7 @@ export function createEditor(doc: Document, init: EditorInit, handlers: EditorHa
     element.type = "button";
     element.dataset.action = action;
     element.textContent = text;
+    withTip(element, tipFor(action));
     return element;
   };
   const reset = button("reset", "Reset to pure");

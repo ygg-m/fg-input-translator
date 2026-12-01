@@ -1,3 +1,4 @@
+import { shareSaveTip, tipFor, withTip } from "./tooltips";
 export interface ShareBannerModel {
   tabName: string;
   /** How many shared definitions would not be added because you already save the same text. */
@@ -50,6 +51,7 @@ export function renderShareBanner(
     button.type = "button";
     button.dataset.action = action;
     button.textContent = label;
+    withTip(button, action === "save" ? shareSaveTip : tipFor(action));
     button.addEventListener("click", () => handler());
     actions.append(button);
   }

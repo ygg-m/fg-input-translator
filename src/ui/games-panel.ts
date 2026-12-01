@@ -1,3 +1,4 @@
+import { tipFor, withTip } from "./tooltips";
 export interface PickerModel {
   builtIn: { id: string; name: string }[];
   custom: { id: string; name: string }[];
@@ -44,7 +45,7 @@ export interface GamesHandlers {
   onRename: (id: string, name: string) => string | undefined;
   onSetParent: (id: string, parent: string | undefined) => string | undefined;
   onDelete: (id: string) => string | undefined;
-  confirm: (message: string) => boolean;
+  confirm: (message: string) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -55,6 +56,7 @@ function button(doc: Document, action: string, text: string) {
   element.type = "button";
   element.dataset.action = action;
   element.textContent = text;
+  withTip(element, tipFor(action));
   return element;
 }
 
@@ -133,9 +135,9 @@ export function createGamesDialog(
         const remove = button(doc, "delete", "Delete");
         remove.disabled = game.blockedBy.length > 0;
         remove.addEventListener("click", () => {
-          if (handlers.confirm(`Delete "${game.name}" with its tabs and saved definitions?`)) {
-            say(handlers.onDelete(game.id));
-          }
+          void handlers
+            .confirm(`Delete "${game.name}" with its tabs and saved definitions?`)
+            .then((ok) => ok && say(handlers.onDelete(game.id)));
         });
 
         row.append(name, rename, parent, remove);
