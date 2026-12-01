@@ -278,6 +278,12 @@ h2 {
   border-bottom: 1px solid var(--border);
 }
 
+.tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
 .tab,
 .workspace button,
 .workspace .tab-name {
@@ -677,6 +683,10 @@ dialog {
 
   .tabs {
     overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .tablist {
     flex-wrap: nowrap;
   }
 

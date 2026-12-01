@@ -81,7 +81,7 @@ export function renderHeader(doc: Document, model: HeaderModel, pages: HeaderPag
   const logo = link(doc, pages.home, "", "Back to the translator, the home page of Fight Game Input Translator");
   logo.className = "logo";
   logo.removeAttribute("rel");
-  logo.setAttribute("aria-label", "Fight Game Input Translator — home");
+  logo.setAttribute("aria-label", "Fighting Game Input Translator — home");
   const logoSvg = inlineSvg(doc, model.logo);
   if (logoSvg) logo.append(logoSvg);
   logo.append(textElement(doc, "span", "version", `alpha v${model.version}`));

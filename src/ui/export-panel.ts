@@ -54,6 +54,8 @@ export function createExportDialog(doc: Document, model: ExportModel, handlers: 
 
   const heading = doc.createElement("h2");
   heading.textContent = "Export";
+  heading.id = "export-title";
+  dialog.setAttribute("aria-labelledby", heading.id);
   dialog.append(heading);
 
   const checked = {

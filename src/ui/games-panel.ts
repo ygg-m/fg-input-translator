@@ -79,6 +79,8 @@ export function createGamesDialog(
 
   const heading = doc.createElement("h2");
   heading.textContent = "Your games";
+  heading.id = "games-title";
+  dialog.setAttribute("aria-labelledby", heading.id);
 
   const list = doc.createElement("ul");
   list.className = "games-list";

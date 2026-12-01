@@ -56,6 +56,7 @@ function labelled(doc: Document, text: string, control: HTMLElement): HTMLLabelE
 export function createEditor(doc: Document, init: EditorInit, handlers: EditorHandlers): HTMLDialogElement {
   const dialog = doc.createElement("dialog");
   dialog.className = "editor";
+  dialog.setAttribute("aria-label", "Edit how this input looks");
 
   const form = doc.createElement("form");
   form.method = "dialog";

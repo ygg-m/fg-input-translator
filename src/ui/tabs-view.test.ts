@@ -60,6 +60,39 @@ describe("renderTabs", () => {
     expect(h.onAddTab).toHaveBeenCalledTimes(1);
   });
 
+  it("makes the tablist keyboard-reachable with one tab stop and arrow-key movement", () => {
+    const { element } = renderTabs(document, model(), handlers());
+    document.body.append(element);
+    const tabs = [...element.querySelectorAll<HTMLElement>('[role="tab"]')];
+    expect(tabs.map((t) => t.tabIndex)).toEqual([-1, 0, -1]);
+    // "+ New tab" is not a tab, so it does not live inside the tablist.
+    expect(element.querySelector('[role="tablist"] [data-action="add-tab"]')).toBeNull();
+
+    const press = (from: HTMLElement, key: string) => {
+      from.focus();
+      from.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    };
+    press(tabs[1]!, "ArrowRight");
+    expect(document.activeElement).toBe(tabs[2]);
+    press(tabs[2]!, "ArrowRight");
+    expect(document.activeElement).toBe(tabs[0]); // wraps
+    press(tabs[0]!, "ArrowLeft");
+    expect(document.activeElement).toBe(tabs[2]);
+    press(tabs[2]!, "Home");
+    expect(document.activeElement).toBe(tabs[0]);
+    press(tabs[0]!, "End");
+    expect(document.activeElement).toBe(tabs[2]);
+    element.remove();
+  });
+
+  it("names each row's fields and buttons by row number so they can be told apart", () => {
+    const { element } = renderTabs(document, model(), handlers());
+    const labels = (selector: string) => [...element.querySelectorAll(selector)].map((e) => e.getAttribute("aria-label"));
+    expect(labels('[name="notation"]')).toEqual(["Notation for row 1", "Notation for row 2", "Notation for row 3"]);
+    expect(labels('[name="label"]')[1]).toBe("Label for row 2");
+    expect(labels('[data-action="delete-row"]')).toEqual(["Delete (row 1)", "Delete (row 2)", "Delete (row 3)"]);
+  });
+
   it("shows each row's notation and label with an output area, and reports typing without rebuilding", () => {
     const h = handlers();
     const view = renderTabs(document, model(), h);
