@@ -1,5 +1,6 @@
 import { definitionKey } from "../core/export-import";
 import type { ImportPlan } from "../core/export-import";
+import { tipFor, withTip } from "./tooltips";
 
 export type ImportCheck = { ok: false; message: string } | { ok: true; plan: ImportPlan };
 
@@ -25,6 +26,7 @@ function button(doc: Document, action: string, text: string) {
   element.type = "button";
   element.dataset.action = action;
   element.textContent = text;
+  withTip(element, tipFor(action));
   return element;
 }
 

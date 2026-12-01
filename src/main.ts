@@ -39,16 +39,14 @@ import type { ViewNode } from "./core/view";
 import { buildExport, defaultSelection, parseExport, serializeExport } from "./core/export";
 import { applyImport, planImport } from "./core/export-import";
 import { buildIssueUrl } from "./core/issue-link";
-import { buildReference } from "./core/reference";
 import { bundleFor, decodeShare, encodeRowShare, encodeTabLink } from "./core/share";
 import type { SharedTab } from "./core/share";
 import { discardSharedTab, importSharedTab } from "./core/share-import";
 import type { SharedImport } from "./core/share-import";
 import { DEFAULT_GAME } from "./core/workspace";
 import type { Tab, Workspace } from "./core/workspace";
-import pkg from "../package.json";
 import { registry } from "./data/index";
-import { GLOSSARY_URL, about, credit, siteLinks, siteLogo } from "./data/site";
+import { confirmDialog } from "./ui/confirm-dialog";
 import { createEditor } from "./ui/editor";
 import { renderView } from "./ui/render";
 import { createExportDialog } from "./ui/export-panel";
@@ -58,9 +56,11 @@ import { createImportDialog } from "./ui/import-panel";
 import { renderSavedList } from "./ui/saved-list";
 import { renderShareBanner } from "./ui/share-banner";
 import { copyPng, downloadBlob, renderPng } from "./ui/image-export";
-import { createAboutDialog, createReferenceDialog, renderFooter, renderHeader } from "./ui/site-chrome";
+import { icons, withIcon } from "./ui/icons";
+import { mountChrome } from "./ui/mount-chrome";
 import { renderTabs } from "./ui/tabs-view";
 import type { TabsHandlers, TabsView } from "./ui/tabs-view";
+import { tipFor, withTip } from "./ui/tooltips";
 
 const EXAMPLE_NOTATION = "236P > 623K, 2 3 6 P";
 
@@ -550,14 +550,6 @@ async function copyRowImage(index: number) {
   }
 }
 
-function openAbout() {
-  const close = showDialog(createAboutDialog(document, about, () => close()));
-}
-
-function openReference() {
-  const close = showDialog(createReferenceDialog(document, buildReference(registry), () => close()));
-}
-
 // ---- your games ---------------------------------------------------------------------
 function fillPicker() {
   fillGamePicker(document, gameSelect, {
@@ -624,7 +616,7 @@ function openGames() {
       apply(result.workspace);
       return changed("Deleted.");
     },
-    confirm: (message) => window.confirm(message),
+    confirm: (message) => confirmDialog(document, message),
     onClose: () => close(),
   });
   const close = showDialog(panel.dialog);
@@ -692,7 +684,7 @@ const handlers: TabsHandlers = {
   onShareTab: () => void shareTab(),
   onCopyImage: (index) => void copyRowImage(index),
   onDownloadImage: (index) => void downloadRowImage(index),
-  confirm: (message) => window.confirm(message),
+  confirm: (message) => confirmDialog(document, message),
 };
 
 function renderAll() {
@@ -810,17 +802,22 @@ gameSelect.addEventListener("change", () => {
   apply({ ...workspace, selectedGame: gameSelect.value });
   renderAll();
 });
+for (const id of ["chroma-button", "games-button", "export-button", "import-button"]) {
+  const toolbarButton = document.querySelector<HTMLButtonElement>(`#${id}`);
+  if (toolbarButton) withTip(toolbarButton, tipFor(id));
+}
 document.querySelector<HTMLButtonElement>("#games-button")!.addEventListener("click", openGames);
 document.querySelector<HTMLButtonElement>("#export-button")!.addEventListener("click", openExport);
 document.querySelector<HTMLButtonElement>("#import-button")!.addEventListener("click", openImport);
-document.querySelector<HTMLElement>("#site-header")!.replaceChildren(
-  renderHeader(
-    document,
-    { version: pkg.version, logo: siteLogo, glossaryUrl: GLOSSARY_URL, links: siteLinks },
-    { onAbout: openAbout, onReference: openReference },
-  ),
-);
-document.querySelector<HTMLElement>("#site-footer")!.replaceChildren(renderFooter(document, credit));
+mountChrome(document, "home");
+for (const [id, icon] of Object.entries({
+  "chroma-button": icons.chroma,
+  "games-button": icons.games,
+  "export-button": icons.export,
+  "import-button": icons.import,
+})) {
+  withIcon(document.querySelector(`#${id}`)!, icon);
+}
 window.addEventListener("hashchange", () => void openShare(location.hash));
 renderAll();
 void openShare(location.hash);

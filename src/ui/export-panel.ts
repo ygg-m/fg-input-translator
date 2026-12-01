@@ -1,4 +1,5 @@
 import type { ExportSelection } from "../core/export";
+import { tipFor, withTip } from "./tooltips";
 
 export interface ExportModel {
   games: {
@@ -42,6 +43,7 @@ function button(doc: Document, action: string, text: string) {
   element.type = "button";
   element.dataset.action = action;
   element.textContent = text;
+  withTip(element, tipFor(action));
   return element;
 }
 
