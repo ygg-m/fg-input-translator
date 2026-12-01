@@ -41,7 +41,8 @@ export type ShareResult =
   | { kind: "error"; error: ShareError };
 
 // Decompressed payloads are capped: a few bytes of link can otherwise expand enormously.
-const MAX_LINK_CHARS = 200_000;
+/** Longest link the app will open, and so the longest it will make. */
+export const MAX_LINK_CHARS = 200_000;
 const MAX_PAYLOAD_BYTES = 2_000_000;
 
 export function encodeRowLink(gameId: string, notation: string): string {

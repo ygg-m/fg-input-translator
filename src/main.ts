@@ -10,7 +10,7 @@ import {
   setParent,
 } from "./core/custom-games";
 import { resolveGame } from "./core/games";
-import { BACKUP_KEY, loadWorkspace, saveWorkspace } from "./core/persistence";
+import { BACKUP_KEY, explainSaveFailure, loadWorkspace, saveWorkspace } from "./core/persistence";
 import type { StorageLike } from "./core/persistence";
 import {
   anchorFor,
@@ -39,7 +39,7 @@ import type { ViewNode } from "./core/view";
 import { buildExport, defaultSelection, parseExport, serializeExport } from "./core/export";
 import { applyImport, planImport } from "./core/export-import";
 import { buildIssueUrl } from "./core/issue-link";
-import { bundleFor, decodeShare, encodeRowShare, encodeTabLink } from "./core/share";
+import { MAX_LINK_CHARS, bundleFor, decodeShare, encodeRowShare, encodeTabLink } from "./core/share";
 import type { SharedTab } from "./core/share";
 import { discardSharedTab, importSharedTab } from "./core/share-import";
 import type { SharedImport } from "./core/share-import";
@@ -118,6 +118,7 @@ let saveFailure: string | undefined;
 
 function renderNotices() {
   const messages: string[] = [];
+  const rescue: { raw: string; after: number }[] = [];
   for (const notice of loaded.notices) {
     if (notice.code === "migrated") {
       const { importedCombos, skipped, sessionRow } = notice.report;
@@ -133,17 +134,27 @@ function renderNotices() {
           (notice.backedUp ? `A copy was kept under "${BACKUP_KEY}". ` : "No backup copy could be made. ") +
           "The app started fresh.",
       );
+      rescue.push({ raw: notice.raw, after: messages.length - 1 });
     } else {
       messages.push("This browser is not letting the app save, so changes will be lost when you close the page.");
     }
   }
   if (saveFailure) {
-    messages.push(`Could not save your changes (${saveFailure}). They will be lost if you close this page.`);
+    messages.push(saveFailure);
   }
   notices.replaceChildren(
-    ...messages.map((text) => {
+    ...messages.map((text, index) => {
       const line = document.createElement("p");
       line.textContent = text;
+      // The unreadable text is the only copy that could still be repaired, so let it be saved as a file.
+      const copy = rescue.find((r) => r.after === index);
+      if (copy) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Download the unreadable data";
+        button.addEventListener("click", () => downloadText(copy.raw, "fg-input-translator-unreadable-data.txt", "text/plain"));
+        line.append(" ", button);
+      }
       return line;
     }),
   );
@@ -152,7 +163,7 @@ function renderNotices() {
 const autosave = createAutosave(
   () => saveWorkspace(storage, persistable()),
   (result) => {
-    saveFailure = result.ok ? undefined : result.error;
+    saveFailure = result.ok ? undefined : explainSaveFailure(result.error);
     renderNotices();
   },
 );
@@ -259,8 +270,12 @@ function say(message: string, field?: HTMLInputElement) {
 }
 
 async function deliver(hash: string, length: number) {
+  if (length > MAX_LINK_CHARS) {
+    // Opening such a link is refused, so do not hand it out; a file has no such limit.
+    return say("This is too big to share as a link. Use Export to send it as a file instead.");
+  }
   const url = baseUrl() + hash;
-  const warning = length > LONG_LINK ? " It is long, so some apps may cut it off." : "";
+  const warning = length > LONG_LINK ? " It is long, so some apps may cut it off; Export sends it as a file." : "";
   try {
     await navigator.clipboard.writeText(url);
     say("Link copied." + warning);
@@ -401,13 +416,17 @@ async function copyText(text: string, done: string) {
   }
 }
 
-function download(text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+function downloadText(text: string, filename: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "fg-input-translator-export.json";
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+function download(text: string) {
+  downloadText(text, "fg-input-translator-export.json", "application/json");
   say("Export downloaded.");
 }
 
