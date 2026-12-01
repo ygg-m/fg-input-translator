@@ -24,6 +24,8 @@ main {
   margin: 0 auto;
   padding: 1rem;
   display: grid;
+  /* minmax(0, 1fr) lets the column shrink below its widest child instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 
@@ -382,6 +384,7 @@ h2 {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -483,33 +486,72 @@ h2 {
 
 /* ---- site chrome ---------------------------------------------------------------- */
 .site-header {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-  padding: 1rem 1rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--border);
-  text-align: center;
 }
 
 .site-header h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+}
+
+.logo svg {
+  display: block;
+  width: auto;
+  height: 1.75rem;
+}
+
+.version {
+  padding: 0 0.5rem;
+  background: var(--muted);
+  color: var(--bg);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tagline {
   margin: 0;
-  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  margin-inline: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tagline a,
+.page-content a,
+.site-footer a {
+  color: var(--accent);
 }
 
 .site-links {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
   color: var(--muted);
 }
 
 .site-links a {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.375rem;
   color: inherit;
   border: 1px solid transparent;
   border-radius: 0.5rem;
@@ -525,69 +567,71 @@ h2 {
   height: 100%;
 }
 
-.logo {
-  position: relative;
-  color: var(--muted);
-}
-
-.logo svg {
-  display: block;
-  width: min(18rem, 80vw);
-  height: auto;
-}
-
-.version {
-  position: absolute;
-  right: 0;
-  bottom: -0.75rem;
-  left: 0;
-  width: fit-content;
-  margin: 0 auto;
-  padding: 0 0.5rem;
-  background: var(--muted);
-  color: var(--bg);
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.tagline {
-  margin: 0.5rem 0 0;
-  color: var(--muted);
-  font-size: 1.125rem;
-}
-
-.tagline a,
-.about-dialog a,
-.site-footer a {
-  color: var(--accent);
-}
-
 .site-buttons {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem;
 }
 
-.site-buttons button,
-.about-dialog button,
-.reference-dialog button {
-  padding: 0.375rem 1rem;
+.site-buttons a {
+  padding: 0.25rem 0.75rem;
   background: var(--surface);
   color: inherit;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   font: inherit;
-  cursor: pointer;
+  text-decoration: none;
 }
 
-.site-buttons button:hover,
-.about-dialog button:hover,
-.reference-dialog button:hover {
+.site-buttons a,
+.toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.site-buttons a:hover,
+.site-buttons a[aria-current="page"] {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.site-buttons a[aria-current="page"] {
+  font-weight: 700;
+}
+
+.toolbar button:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 40rem) {
+  .site-buttons a {
+    padding: 0.375rem;
+  }
+
+  .site-buttons a:not([aria-current="page"]) {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .site-buttons .icon {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .tagline {
+    display: none;
+  }
+
+  .site-buttons {
+    margin-inline-start: auto;
+  }
 }
 
 .site-footer {
@@ -596,24 +640,12 @@ h2 {
   text-align: center;
 }
 
-.about-dialog,
-.reference-dialog {
-  width: min(44rem, calc(100% - 2rem));
-  max-height: calc(100vh - 2rem);
-  overflow: auto;
-  padding: 1rem 1.5rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--accent);
-  border-radius: 0.5rem;
+.page-content {
+  max-width: 44rem;
+  margin-inline: auto;
 }
 
-.about-dialog::backdrop,
-.reference-dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
-}
-
-.reference-dialog ul {
+.reference-page ul {
   margin: 0 0 1rem;
   padding-left: 1.25rem;
 }
@@ -633,6 +665,8 @@ h2 {
 /* ---- small screens and keyboard focus --------------------------------------------- */
 dialog {
   max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  max-width: calc(100vw - 1rem);
   overflow: auto;
 }
 
@@ -654,6 +688,35 @@ dialog {
   .tab-actions,
   .workspace-actions {
     gap: 0.375rem;
+  }
+}
+
+/* Touch targets: at least 44px tall wherever a finger is the pointer or the screen is small. */
+@media (pointer: coarse), (max-width: 40rem) {
+  .toolbar button,
+  .tab,
+  .workspace button,
+  .workspace .tab-name,
+  .games-dialog button,
+  .export-actions button,
+  .import-actions button,
+  .site-buttons a {
+    min-height: 2.75rem;
+  }
+
+  .site-buttons a,
+  .site-links a {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    justify-content: center;
+  }
+
+  select,
+  .row input,
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea {
+    min-height: 2.75rem;
+    font-size: 1rem; /* below 16px, iOS zooms the page when a field is focused */
   }
 }
 
@@ -726,4 +789,174 @@ a:focus-visible {
 .games-message {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* ---- all inputs ------------------------------------------------------------------ */
+.reference-page { max-width: 64rem; }
+.ref-intro { color: var(--muted); }
+.ref-search { width: 100%; padding: 0.5rem 0.75rem; background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: 0.5rem; font: inherit; }
+.ref-jump { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 0; background: var(--bg); }
+.ref-jump a { padding: 0.125rem 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; color: inherit; font-size: 0.875rem; text-decoration: none; }
+.ref-jump a:hover { border-color: var(--accent); color: var(--accent); }
+.ref-section { scroll-margin-top: 4rem; margin-bottom: 2rem; }
+.ref-section > h3 { display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.375rem; border-bottom: 2px solid var(--accent); }
+.ref-count { padding: 0 0.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+.ref-part-title { margin: 1.25rem 0 0.5rem; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.ref-card { display: flex; gap: 0.75rem; padding: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 0.5rem; }
+.ref-card:hover { border-color: var(--accent); }
+.ref-card[hidden], .ref-part[hidden], .ref-section[hidden], .ref-empty[hidden] { display: none; }
+.ref-preview { display: grid; flex: none; place-items: center; width: 3.5rem; min-height: 3.5rem; background: var(--bg); border-radius: 0.375rem; }
+.ref-preview img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.ref-glyph { padding: 0 0.25rem; color: var(--muted); font-size: 0.7rem; text-align: center; overflow-wrap: anywhere; }
+.ref-body { min-width: 0; }
+.ref-body h4 { margin: 0 0 0.375rem; }
+.ref-aliases { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.ref-aliases code { padding: 0 0.375rem; background: var(--bg); border: 1px solid var(--border); border-radius: 0.25rem; color: var(--accent); font-size: 0.85rem; }
+.ref-description { margin: 0.5rem 0 0.25rem; color: var(--muted); font-size: 0.8rem; }
+.ref-empty { color: var(--muted); text-align: center; }
+
+/* ---- about guide ---------------------------------------------------------------- */
+.guide-contents { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 1.25rem 0 0.5rem; }
+.guide-contents a { padding: 0.125rem 0.625rem; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 0.875rem; text-decoration: none; }
+.guide-contents a:hover { border-color: var(--accent); color: var(--accent); }
+.guide-section { margin-top: 2rem; scroll-margin-top: 1rem; }
+.guide-project { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.try-it { margin: 1rem 0; padding: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 0.5rem; }
+.try-caption { display: block; margin-bottom: 0.5rem; color: var(--muted); font-size: 0.875rem; }
+.try-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.try-input { flex: 1 1 14rem; min-width: 0; padding: 0.375rem 0.625rem; background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 0.375rem; font: 1rem ui-monospace, monospace; }
+.try-input:focus-visible, .try-game:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.try-game, .try-reset { padding: 0.375rem 0.625rem; background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 0.375rem; font: inherit; }
+.try-reset { cursor: pointer; }
+.try-reset:hover { border-color: var(--accent); color: var(--accent); }
+.try-output { margin-top: 0.75rem; min-height: 2.5rem; }
+.try-empty, .try-error { margin: 0; color: var(--muted); font-style: italic; }
+.compare-row { margin-top: 0.75rem; }
+.compare-game { color: var(--accent); font-size: 0.8125rem; font-weight: 600; }
+.compare-row .try-output { margin-top: 0.25rem; min-height: 2rem; }
+.keypad { display: grid; grid-template-columns: repeat(3, 5rem); gap: 0.375rem; justify-content: center; margin: 1rem 0; }
+.keypad-key { display: grid; justify-items: center; gap: 0.25rem; padding: 0.5rem 0.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: 0.5rem; }
+.keypad-number { color: var(--muted); font: 0.75rem ui-monospace, monospace; }
+
+/* Instant tooltip for every button and link (see src/ui/tooltips.ts). */
+.tip-bubble {
+  position: fixed;
+  inset: auto;
+  overflow: visible;
+  margin: 0;
+  max-width: 18rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transition: opacity 80ms ease-out;
+}
+
+/* A thin accent line ties the bubble to the element it describes, ending in a small dot. */
+.tip-bubble::before,
+.tip-bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--tip-x, 50%);
+  background: var(--accent);
+}
+
+.tip-bubble::before {
+  width: 1px;
+  height: 14px;
+  top: -15px;
+  transform: translateX(-0.5px);
+}
+
+.tip-bubble::after {
+  width: 5px;
+  height: 5px;
+  top: -18px;
+  border-radius: 50%;
+  transform: translateX(-2.5px);
+}
+
+.tip-bubble.above::before {
+  top: auto;
+  bottom: -15px;
+}
+
+.tip-bubble.above::after {
+  top: auto;
+  bottom: -18px;
+}
+
+/* The element being described gets the same accent border. */
+button[data-tip-active],
+.site-links a[data-tip-active],
+.site-buttons a[data-tip-active] {
+  border-color: var(--accent);
+}
+
+a[data-tip-active]:not(.site-links a, .site-buttons a, .logo) {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.tip-bubble.visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip-bubble {
+    transition: none;
+  }
+}
+
+/* ---- confirmation dialog ---------------------------------------------------------- */
+.confirm-dialog {
+  width: min(24rem, calc(100% - 2rem));
+  padding: 1rem 1.5rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.confirm-dialog p {
+  margin: 0 0 1rem;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.confirm-actions button {
+  padding: 0.375rem 0.75rem;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.confirm-actions button.danger {
+  border-color: #c0392b;
+  color: #e74c3c;
 }

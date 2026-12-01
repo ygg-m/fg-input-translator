@@ -1,3 +1,4 @@
+import { tipFor, withTip } from "./tooltips";
 export interface TabsModel {
   tabs: { id: string; name: string }[];
   activeTab: string;
@@ -22,8 +23,8 @@ export interface TabsHandlers {
   onShareTab: () => void;
   onCopyImage: (index: number) => void;
   onDownloadImage: (index: number) => void;
-  /** Asked before anything is deleted; the page passes window.confirm. */
-  confirm: (message: string) => boolean;
+  /** Asked before anything is deleted; the page shows its own dialog (see confirm-dialog.ts). */
+  confirm: (message: string) => Promise<boolean>;
 }
 
 export interface TabsView {
@@ -41,6 +42,7 @@ function button(doc: Document, action: string, text: string): HTMLButtonElement 
   element.type = "button";
   element.dataset.action = action;
   element.textContent = text;
+  withTip(element, tipFor(action));
   return element;
 }
 
@@ -62,6 +64,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     item.setAttribute("aria-selected", String(tab.id === model.activeTab));
     item.dataset.tabId = tab.id;
     item.textContent = tab.name;
+    item.title = `Open the tab "${tab.name}" and its rows`;
     item.addEventListener("click", () => handlers.onSelectTab(tab.id));
     list.append(item);
   }
@@ -118,7 +121,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     const remove = button(doc, "delete-tab", "Delete tab");
     remove.addEventListener("click", () => {
       const message = `Delete the tab "${active.name}" and its ${plural(model.rows.length, "row")}?`;
-      if (handlers.confirm(message)) handlers.onDeleteTab(active.id);
+      void handlers.confirm(message).then((ok) => ok && handlers.onDeleteTab(active.id));
     });
 
     const share = button(doc, "share-tab", "Share tab");
@@ -165,7 +168,7 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
     duplicate.addEventListener("click", () => handlers.onDuplicateRow(rowIndex));
     const remove = button(doc, "delete-row", "Delete");
     remove.addEventListener("click", () => {
-      if (handlers.confirm("Delete this row?")) handlers.onDeleteRow(rowIndex);
+      void handlers.confirm("Delete this row?").then((ok) => ok && handlers.onDeleteRow(rowIndex));
     });
     const shareRow = button(doc, "share-row", "Copy link");
     shareRow.addEventListener("click", () => handlers.onShareRow(rowIndex));
@@ -187,7 +190,9 @@ export function renderTabs(doc: Document, model: TabsModel, handlers: TabsHandle
   const clear = button(doc, "clear-tab", "Clear tab");
   clear.addEventListener("click", () => {
     const name = active?.name ?? "this tab";
-    if (handlers.confirm(`Remove all ${plural(model.rows.length, "row")} from "${name}"?`)) handlers.onClearTab();
+    void handlers
+      .confirm(`Remove all ${plural(model.rows.length, "row")} from "${name}"?`)
+      .then((ok) => ok && handlers.onClearTab());
   });
   footer.append(addRow, clear);
   element.append(footer);
